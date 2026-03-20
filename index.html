@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>WOLFLIX | The Good Place: Trolley Problem (A1+)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #110d0d; /* Very dark red/brown tint */
+            --bg-panel: #181818;
+            --brand-accent: #E50914; 
+            --text-main: #FFFFFF;
+            --text-sub: #808080;
+            --hp-red: #E50914;
+            --success-green: #1DB954;
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        h1, h2, h3 { letter-spacing: -0.02em; }
+        .title-font { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.05em; }
+
+        /* CINEMATIC GRADIENTS */
+        .cinematic-gradient {
+            background: linear-gradient(to top, var(--bg-base) 0%, transparent 100%);
+        }
+        
+        .arena-gradient {
+            background: radial-gradient(circle at top, rgba(139, 15, 15, 0.15) 0%, var(--bg-base) 60%);
+            background-attachment: fixed;
+        }
+
+        /* CUSTOM SCROLLBAR */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
+
+        /* UI ELEMENTS */
+        .glass-card {
+            background: rgba(24, 24, 24, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        /* WOLFLIX PLAYER BAR */
+        #media-player {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            height: 90px;
+            background-color: rgba(10, 10, 10, 0.98);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 32px; z-index: 5000;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+        }
+
+        .player-control-btn {
+            color: var(--text-main);
+            transition: all 0.2s ease;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0.7;
+        }
+        .player-control-btn:hover { opacity: 1; transform: scale(1.1); }
+        .play-btn-main { color: var(--text-main); transition: all 0.2s ease; }
+        .play-btn-main:hover { transform: scale(1.05); }
+
+        .progress-bar-bg {
+            width: 100%; height: 4px; background-color: rgba(255,255,255,0.2);
+            border-radius: 2px; cursor: pointer; position: relative; transition: height 0.2s;
+        }
+        .progress-bar-bg:hover { height: 6px; }
+        .progress-bar-fill {
+            height: 100%; background-color: var(--brand-accent);
+            border-radius: 2px; transition: width 0.3s ease; position: relative;
+        }
+        .progress-bar-fill::after {
+            content: ''; position: absolute; right: -6px; top: 50%; transform: translateY(-50%);
+            width: 12px; height: 12px; background: var(--brand-accent); border-radius: 50%;
+            opacity: 0; transition: opacity 0.2s;
+        }
+        .progress-bar-bg:hover .progress-bar-fill::after { opacity: 1; }
+
+        /* VOCAB HIGHLIGHTS */
+        .vocab-word {
+            color: var(--brand-accent);
+            font-weight: 900;
+            cursor: pointer;
+            position: relative;
+            display: inline-block;
+            transition: all 0.2s ease;
+            padding: 0 6px;
+            background: rgba(229, 9, 20, 0.1);
+            border: 1px solid rgba(229, 9, 20, 0.3);
+            border-radius: 6px;
+            text-shadow: 0 0 10px rgba(229, 9, 20, 0.5);
+        }
+        .vocab-word:hover, .vocab-word.active { 
+            background: var(--brand-accent); 
+            color: white; 
+            text-shadow: none;
+            border-color: transparent;
+        }
+
+        /* DRAG AND DROP VOCABULARY */
+        .draggable-word { 
+            color: white; font-size: 1.25rem; font-weight: 600; cursor: pointer; 
+            transition: all 0.2s; padding: 8px 16px; border-radius: 8px;
+            display: inline-block; z-index: 100; user-select: none;
+        }
+        .draggable-word:hover, .draggable-word.selected { color: var(--brand-accent); text-shadow: 0 0 10px rgba(229, 9, 20, 0.6); }
+        .drop-zone { background: transparent; border: 1px solid transparent; border-radius: 12px; padding: 16px; transition: all 0.3s; display: flex; flex-direction: column; cursor: pointer; }
+        .drop-zone:hover, .drop-zone.hovered { border-color: rgba(255,255,255,0.1); background: rgba(255,255,255,0.02); }
+        .drop-target-area { min-height: 30px; display: flex; align-items: center; margin-top: 12px; transition: all 0.3s; }
+        .drop-target-area.hovered { filter: brightness(1.5); }
+
+        /* INTERACTIVE SCRIPT */
+        .script-item {
+            padding: 1.5rem 2.5rem; transition: all 0.3s ease; cursor: pointer;
+            border-radius: 12px; color: rgba(255,255,255,0.3); border-left: 6px solid transparent; margin-bottom: 16px;
+        }
+        .script-item:hover { color: rgba(255,255,255,0.7); }
+        .script-item.active { background: #2a2a2a; color: var(--text-main); border-left: 6px solid var(--brand-accent); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .script-item .highlight { color: inherit; transition: all 0.3s; }
+        .script-item.active .highlight { color: var(--brand-accent); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+        .intel-sidebar { background: #181818; border-radius: 12px; padding: 2.5rem; box-shadow: 0 20px 50px rgba(0,0,0,0.8); border: 1px solid rgba(255,255,255,0.05); }
+
+        /* COMBAT/DRILL BUTTONS */
+        .interactive-btn {
+            background: rgba(24, 24, 24, 0.8); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px; padding: 1.5rem 2rem; transition: all 0.2s ease; cursor: pointer;
+            text-align: left; display: flex; align-items: center; justify-content: space-between;
+        }
+        .interactive-btn:hover:not(.locked) { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.3); }
+        .interactive-btn.correct { background: rgba(229, 9, 20, 0.15) !important; border-color: var(--brand-accent) !important; color: white; }
+        .interactive-btn.wrong { background: rgba(255, 255, 255, 0.05) !important; border-color: #808080 !important; color: #808080; opacity: 0.5; }
+
+        /* DRAWERS */
+        .drawer { background: #141414; border-left: 1px solid rgba(255,255,255,0.1); transform: translateX(100%); transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); z-index: 6000; box-shadow: -20px 0 60px rgba(0,0,0,0.8); }
+        .drawer.active { transform: translateX(0); }
+
+        /* SLIDER FOR DECISION */
+        input[type=range].stand-slider { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range].stand-slider:focus { outline: none; }
+        input[type=range].stand-slider::-webkit-slider-runnable-track { width: 100%; height: 8px; cursor: pointer; background: rgba(255,255,255,0.1); border-radius: 4px; }
+        input[type=range].stand-slider::-webkit-slider-thumb { -webkit-appearance: none; height: 28px; width: 28px; border-radius: 50%; background: var(--brand-accent); cursor: pointer; margin-top: -10px; box-shadow: 0 0 15px var(--brand-accent); transition: transform 0.1s; }
+        input[type=range].stand-slider::-webkit-slider-thumb:hover { transform: scale(1.1); }
+
+        .fade-in { animation: fadeIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .slide-down { animation: slideDown 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .video-container { position: relative; padding-bottom: 56.25%; height: 0; border-radius: 12px; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,0.8); border: 1px solid rgba(255,255,255,0.1); }
+        .video-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        
+        .pill-tag { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #ccc; padding: 6px 20px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; transition: all 0.2s; }
+        .pill-tag:hover { background: rgba(255,255,255,0.1); color: white; border-color: rgba(255,255,255,0.3); }
+        .pill-tag.accent { border-color: rgba(229, 9, 20, 0.3); color: var(--brand-accent); }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden text-sm">
+
+    <!-- GLOBAL FULLSCREEN BUTTON -->
+    <button onclick="toggleFullscreen()" class="fixed top-6 right-6 z-[6000] w-12 h-12 flex items-center justify-center bg-black/40 hover:bg-black/90 text-white rounded-full backdrop-blur-md transition-all border border-white/10 shadow-2xl" title="Toggle Fullscreen">
+        <i class="fas fa-expand text-lg"></i>
+    </button>
+
+    <!-- TOP NAVIGATION -->
+    <nav class="absolute top-0 left-0 right-0 px-8 py-6 flex justify-between items-center z-40 hidden transition-all duration-300 bg-gradient-to-b from-black/80 to-transparent" id="top-nav">
+        <div class="flex items-center gap-6">
+            <button onclick="goHome()" class="w-10 h-10 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black transition-colors" title="Exit to Menu">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <div class="flex items-center gap-2">
+                <span class="font-black text-2xl tracking-tighter text-[var(--brand-accent)]">WOLFLIX</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- DASHBOARD (CINEMATIC COVER RE-DESIGNED) -->
+    <main id="dashboard" class="flex-grow flex flex-col relative overflow-y-auto bg-[#110d0d] items-center justify-center pt-10">
+        <!-- Intense Radial Background -->
+        <div class="absolute inset-0 z-0" style="background: radial-gradient(circle at 50% 30%, rgba(229, 9, 20, 0.15) 0%, transparent 70%);"></div>
+
+        <div class="relative z-10 flex flex-col items-center max-w-5xl mx-auto w-full animate-in fade-in p-8">
+            
+            <!-- Sleek Black Card -->
+            <div class="w-full max-w-4xl rounded-2xl bg-[#080808] shadow-[0_30px_60px_rgba(0,0,0,0.9)] flex flex-col items-center justify-center py-24 px-10 relative overflow-hidden border border-white/5 mb-8">
+                <p class="text-[var(--brand-accent)] font-black tracking-[0.3em] uppercase text-xs mb-4 z-10">Interactive Scene Experience</p>
+                <h1 class="title-font text-7xl md:text-[110px] text-white leading-none z-10 tracking-widest text-center">THE GOOD PLACE</h1>
+                <p class="text-white font-bold tracking-[0.4em] uppercase text-xs md:text-sm mt-4 z-10">S2:E5 • The Trolley Problem</p>
+            </div>
+
+            <!-- Beautiful Capsules -->
+            <div class="flex flex-wrap justify-center gap-3 mb-10">
+                <span class="pill-tag">A1+ Level</span>
+                <span class="pill-tag accent">Could & Should</span>
+                <span class="pill-tag">Past Simple</span>
+                <span class="pill-tag">Dilemmas</span>
+            </div>
+
+            <button onclick="startMission()" class="px-12 py-4 bg-white text-black rounded shadow-2xl font-bold text-xl flex items-center gap-3 hover:bg-white/80 hover:scale-105 transition-all">
+                <i class="fas fa-play text-2xl"></i> Play Episode
+            </button>
+        </div>
+    </main>
+
+    <!-- CONTENT ARENA -->
+    <main id="mission-arena" class="hidden flex-grow flex flex-col h-screen w-full relative arena-gradient overflow-hidden">
+        <div id="mission-content" class="flex-1 w-full overflow-y-auto px-6 md:px-12 pt-28 pb-40 flex flex-col"></div>
+    </main>
+
+    <!-- WOLFLIX PLAYER BAR -->
+    <footer id="media-player" class="hidden">
+        <div class="flex items-center gap-8 w-full max-w-7xl mx-auto">
+            <div class="flex items-center gap-6 shrink-0">
+                <button onclick="prevStep()" class="player-control-btn text-2xl"><i class="fas fa-step-backward"></i></button>
+                <button onclick="togglePlayState()" id="play-pause-btn" class="play-btn-main text-4xl"><i class="fas fa-pause"></i></button>
+                <button onclick="nextStep()" class="player-control-btn text-2xl"><i class="fas fa-step-forward"></i></button>
+            </div>
+            <div class="flex-grow flex items-center gap-4">
+                <span class="text-xs text-white/60 font-medium w-10 text-right" id="time-current">0:00</span>
+                <div class="progress-bar-bg flex-grow"><div id="progress-bar" class="progress-bar-fill" style="width: 0%;"></div></div>
+                <span class="text-xs text-white/60 font-medium w-10">34:00</span>
+            </div>
+            <div class="flex items-center gap-6 shrink-0 ml-4">
+                <div class="flex flex-col items-end mr-4 hidden md:flex">
+                    <span id="console-title" class="text-sm font-bold text-white truncate">The Trolley Problem</span>
+                    <span id="console-type" class="text-[10px] font-bold text-white/50 uppercase tracking-widest truncate">Scene Analysis</span>
+                </div>
+                <button onclick="toggleTeacherHint()" class="player-control-btn relative" title="Teacher Guide">
+                    <i class="far fa-comment-alt text-xl"></i>
+                    <div id="teacher-hint-tooltip" class="hidden absolute bottom-full right-0 mb-6 w-80 p-6 bg-[#2f2f2f] text-white text-xs rounded shadow-2xl border border-white/10 text-left cursor-default">
+                        <p class="text-[10px] font-black uppercase tracking-widest text-[var(--brand-accent)] mb-2">Director's Note</p>
+                        <p id="hint-text" class="leading-relaxed font-medium text-sm"></p>
+                    </div>
+                </button>
+                <button onclick="toggleWhiteboard()" class="player-control-btn" title="Subtitles/Notes"><i class="far fa-closed-captioning text-2xl"></i></button>
+                <button onclick="toggleLessonNavigator()" class="player-control-btn" title="Episodes"><i class="fas fa-layer-group text-xl"></i></button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- DRAWERS -->
+    <aside id="whiteboard" class="fixed right-0 top-0 h-screen w-96 drawer flex flex-col pt-20 z-[5100]">
+        <div class="p-6 border-b border-white/5 bg-[#141414] flex justify-between items-center"><h2 class="font-bold text-lg text-white uppercase tracking-widest">Subtitles & Notes</h2><button onclick="toggleWhiteboard()" class="text-white/60 hover:text-white"><i class="fas fa-times text-xl"></i></button></div>
+        <textarea id="wb-text" class="flex-grow bg-[#141414] text-white p-8 resize-none focus:outline-none font-mono text-sm leading-relaxed" placeholder="Type corrections or notes here..."></textarea>
+    </aside>
+
+    <aside id="lesson-navigator" class="fixed right-0 top-0 h-screen w-80 drawer flex flex-col pt-20 z-[5100]">
+        <div class="p-6 border-b border-white/5 bg-[#141414] flex justify-between items-center"><h2 class="font-bold text-lg text-white uppercase tracking-widest">Scenes</h2><button onclick="toggleLessonNavigator()" class="text-white/60 hover:text-white"><i class="fas fa-times text-xl"></i></button></div>
+        <div id="nav-steps-list" class="flex-grow overflow-y-auto p-4 space-y-1 bg-[#141414]"></div>
+    </aside>
+
+    <script>
+        // --- ENGINE CORE ---
+        let state = { current: 0 };
+        const esc = (s) => s.replace(/'/g, "\\'");
+        
+        const TYPES = { GUIDE: "Setup", COVER: "Title", WARMUP: "Icebreaker", PRE: "Discovery", VOCAB: "Data Link", VIDEO: "Scene", REVIEW: "Debrief", SCRIPT: "Transcript", GRAMMAR: "Grammar", DRILL: "Pop Quiz", STAND: "Decision", SPEAKING: "Arena", WRAP: "Credits" };
+
+        function step(type, title, html, hint = "Facilitate speaking.") { return { type, title, html, hint }; }
+
+        function updateHUD() {
+            const pBar = document.getElementById('progress-bar');
+            if (pBar) pBar.style.width = ((state.current) / (lessonData.length - 1) * 100) + '%';
+            const totalMins = lessonData.length;
+            const currentMins = Math.floor((state.current / (lessonData.length - 1)) * totalMins) || 0;
+            const tCur = document.getElementById('time-current');
+            if (tCur) tCur.innerText = `${currentMins}:00`;
+
+            if (lessonData[state.current].type === TYPES.VOCAB) { setTimeout(setupDragAndDrop, 100); }
+        }
+
+        function shuffleArray(array) {
+            let curId = array.length;
+            while (0 !== curId) { let randId = Math.floor(Math.random() * curId); curId -= 1; let tmp = array[curId]; array[curId] = array[randId]; array[randId] = tmp; }
+            return array;
+        }
+
+        // --- WOLFLIX TEMPLATES ---
+
+        function bGuide(title, points, hintText) {
+            return step(TYPES.GUIDE, title, `
+                <div class="max-w-4xl mx-auto space-y-10 animate-in fade-in py-10">
+                    <p class="text-[10px] font-black text-[var(--brand-accent)] uppercase tracking-widest">Director's Briefing</p>
+                    <h2 class="title-font text-6xl md:text-7xl text-white leading-none">${title}</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        ${points.map(p => `<div class="glass-card p-8 border-l-4 border-[var(--brand-accent)]"><p class="text-xl text-white font-medium leading-relaxed">${p}</p></div>`).join('')}
+                    </div>
+                </div>
+            `, hintText);
+        }
+
+        // RE-DESIGNED WARMUP (Matching Image Ref)
+        function bWarmup(title, prompt, starter, hintText) {
+            return step(TYPES.WARMUP, title, `
+                <div class="max-w-4xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center space-y-12 animate-in fade-in">
+                    <h2 class="text-5xl md:text-7xl font-black text-white leading-tight tracking-tighter">${prompt}</h2>
+                    <div class="w-full text-left p-8 bg-[#222222] rounded-2xl border border-white/5 mt-8 shadow-2xl">
+                        <p class="text-[10px] font-black uppercase tracking-widest text-[#aaa] mb-4">Your Line</p>
+                        <p class="text-3xl font-medium text-white italic">"${starter}"</p>
+                    </div>
+                </div>
+            `, hintText);
+        }
+
+        // NEW SYNOPSIS TEMPLATE (With clickable definitions)
+        function bSynopsisInteractive(title, preText, storyHtml, hintText) {
+            return step(TYPES.PRE, title, `
+                <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-start py-10 animate-in fade-in">
+                    <div class="lg:col-span-7 space-y-8">
+                        <p class="text-[10px] font-black text-[var(--brand-accent)] uppercase tracking-[0.4em] mb-2">Series Synopsis</p>
+                        <h2 class="title-font text-6xl font-black text-white tracking-widest uppercase leading-none mb-6">${title}</h2>
+                        <p class="text-xl font-bold text-[var(--brand-accent)] uppercase tracking-widest mb-6">${preText}</p>
+                        <div class="bg-[#181818] p-8 rounded-2xl border border-white/5 text-2xl font-medium leading-relaxed text-[#ccc] shadow-2xl">
+                            ${storyHtml}
+                        </div>
+                        <p class="text-sm font-bold text-[#666] uppercase tracking-widest mt-4"><i class="fas fa-hand-pointer text-[var(--brand-accent)] mr-2 animate-pulse"></i> Click highlighted words to decrypt meaning.</p>
+                    </div>
+                    <div class="lg:col-span-5 bg-[#181818] rounded-2xl p-10 border border-white/10 shadow-2xl flex flex-col min-h-[400px] justify-center items-center text-center">
+                        <div id="synopsis-default" class="space-y-6 transition-all duration-300">
+                            <i class="fas fa-book-open text-6xl text-white/10 mb-4"></i>
+                            <p class="text-xl font-bold text-[#888]">Select a highlighted word to decrypt its meaning.</p>
+                        </div>
+                        <div id="synopsis-reveal" class="hidden flex-col w-full text-left space-y-6 transition-all duration-300 animate-in slide-down">
+                            <p class="text-[10px] font-black text-[var(--brand-accent)] uppercase tracking-widest">Term Decrypted</p>
+                            <p class="title-font text-5xl text-white font-black tracking-widest uppercase" id="syn-word">...</p>
+                            <div class="w-full h-px bg-white/10 my-4"></div>
+                            <p class="text-[10px] font-black text-[#888] uppercase tracking-widest mb-2">Definition</p>
+                            <p class="text-2xl text-white font-medium leading-relaxed italic" id="syn-def">...</p>
+                        </div>
+                    </div>
+                </div>
+            `, hintText);
+        }
+
+        function bDragVocab(title, words) {
+            let shuffledWords = shuffleArray([...words]);
+            const wordListHtml = shuffledWords.map(w => `<div id="word-${w.id}" draggable="true" class="draggable-word mx-2 my-2" data-word="${w.id}">${w.text}</div>`).join('');
+            
+            const dropZonesHtml = words.map(w => `
+                <div class="drop-zone group" data-target="${w.id}">
+                    <div class="flex items-start gap-4 mb-2">
+                        <i class="fas fa-link text-[#555] mt-1"></i>
+                        <p class="text-xl font-medium text-white italic leading-snug">"${w.def}"</p>
+                    </div>
+                    <div class="drop-target-area group-hover:brightness-150" id="target-${w.id}">
+                        <span class="text-[10px] uppercase tracking-widest text-[#555] font-black">DROP HERE</span>
+                    </div>
+                    <div id="followup-${w.id}" class="hidden mt-6 pt-4 border-t border-white/10">
+                        <p class="text-sm font-bold text-white mb-1 leading-tight">${w.question}</p>
+                        <p class="text-xs font-bold text-[var(--brand-accent)] italic">"${w.starter}"</p>
+                    </div>
+                </div>
+            `).join('');
+
+            return step(TYPES.VOCAB, title, `
+                <div class="max-w-6xl mx-auto flex flex-col min-h-[60vh] py-6 animate-in fade-in">
+                    <div class="text-center mb-12">
+                        <h2 class="title-font text-6xl text-white tracking-widest uppercase">Link the Vocabulary</h2>
+                    </div>
+                    <div class="w-full max-w-4xl mx-auto flex justify-center flex-wrap gap-4 mb-16" id="drag-container">
+                        ${wordListHtml}
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-y-12 gap-x-8 w-full max-w-6xl mx-auto">
+                        ${dropZonesHtml}
+                    </div>
+                </div>
+            `);
+        }
+
+        function bVideo(title, videoId, reactionPrompt) {
+            return step(TYPES.VIDEO, title, `
+                <div class="max-w-6xl mx-auto w-full flex flex-col items-center animate-in fade-in py-6">
+                    <div class="video-container w-full mb-10 shadow-[0_0_50px_rgba(0,0,0,0.8)]">
+                        <iframe src="https://www.youtube.com/embed/${videoId}?rel=0" frameborder="0" allowfullscreen></iframe>
+                    </div>
+                    <div class="w-full text-center">
+                        <p class="text-3xl md:text-4xl font-bold text-white leading-tight">${reactionPrompt}</p>
+                    </div>
+                </div>
+            `);
+        }
+
+        function bScript(title, lines, targetIdx, analysisData, hintText) {
+            const linesHtml = lines.map((line, i) => {
+                if(i === targetIdx) return `
+                    <div class="script-item active relative" onclick="revealAnalysis(this, '${esc(analysisData.grammar)}', '${esc(analysisData.logic)}', '${esc(analysisData.followup)}', '${esc(analysisData.starter)}')">
+                        <div class="text-3xl md:text-5xl font-black leading-tight tracking-tight">
+                            ${line.replace(/\[(.*?)\]/g, '<span class="highlight">$1</span>')}
+                        </div>
+                    </div>`;
+                return `<div class="script-item" onclick="revealAnalysis(this, '${esc(analysisData.grammar)}', '${esc(analysisData.logic)}', '${esc(analysisData.followup)}', '${esc(analysisData.starter)}')"><div class="text-3xl md:text-4xl font-bold leading-tight tracking-tight">${line}</div></div>`;
+            }).join('');
+
+            return step(TYPES.SCRIPT, title, `
+                <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-start animate-in fade-in py-10">
+                    <div class="lg:col-span-7 space-y-2">
+                        <p class="text-[12px] font-black text-white/50 uppercase tracking-[0.2em] mb-6 ml-6">Scene Transcript</p>
+                        ${linesHtml}
+                    </div>
+                    <div class="lg:col-span-5 w-full">
+                        <div class="intel-sidebar sticky top-24 opacity-0 transition-all duration-500 hidden translate-x-8" id="reveal-content">
+                            <div class="flex justify-between items-start mb-8">
+                                <p class="text-[10px] font-black text-[var(--brand-accent)] uppercase tracking-widest">Grammar Note</p>
+                                <button onclick="hideAnalysis()" class="text-white/50 hover:text-white transition-colors"><i class="fas fa-times text-xl"></i></button>
+                            </div>
+                            <h3 class="title-font text-5xl md:text-6xl text-white mb-6 tracking-wide" id="a-grammar">Extracting...</h3>
+                            
+                            <div class="space-y-4 mb-10">
+                                <p class="text-xl text-white/80 font-medium leading-relaxed" id="a-logic">...</p>
+                            </div>
+
+                            <div class="bg-[#242424] p-8 rounded-lg border-l-4 border-[var(--brand-accent)]">
+                                <p class="text-[10px] font-black text-[#888] uppercase tracking-widest mb-3">Speak</p>
+                                <p class="text-2xl font-bold text-white mb-4 leading-tight" id="a-question">Apply Context</p>
+                                <p class="text-base font-bold text-[var(--brand-accent)] italic" id="a-starter">"..."</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `, hintText);
+        }
+
+        function bLogicGrammar(title, rule, examples, question, starter) {
+            return step(TYPES.GRAMMAR, title, `
+                <div class="max-w-5xl mx-auto space-y-12 animate-in fade-in py-10">
+                    <div class="space-y-6 mb-16 text-center">
+                        <h2 class="title-font text-7xl md:text-8xl text-white tracking-wide">${title}</h2>
+                        <p class="text-2xl text-white/70 font-medium max-w-3xl mx-auto">${rule}</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+                        ${examples.map(ex => `
+                            <div class="glass-card p-12 hover:border-white/20">
+                                <p class="text-[10px] font-black text-white/40 uppercase tracking-widest mb-4">${ex.context}</p>
+                                <p class="text-4xl font-bold text-white leading-tight">${ex.text.replace(/\[(.*?)\]/g, '<span class="text-[var(--brand-accent)]">$1</span>')}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                    ${question ? `
+                    <div class="w-full max-w-4xl mx-auto p-10 bg-[#181818] rounded-xl border border-white/10 text-center shadow-2xl">
+                        <p class="text-3xl font-bold text-white mb-6 leading-tight">"${question}"</p>
+                        <p class="text-xl text-[var(--brand-accent)] italic font-medium">"${starter}"</p>
+                    </div>
+                    ` : ''}
+                </div>
+            `);
+        }
+
+        function bQuizDrill(id, instruction, prefix, suffix, options, correctIdx, followup, starter) {
+            return step(TYPES.DRILL, instruction, `
+                <div class="max-w-4xl mx-auto w-full flex flex-col items-center py-10 animate-in fade-in">
+                    <p class="text-[10px] font-black text-[var(--brand-accent)] uppercase tracking-widest mb-4">Pop Quiz</p>
+                    <h2 class="title-font text-6xl text-white tracking-wide mb-12">${instruction}</h2>
+                    
+                    <div class="text-4xl md:text-5xl font-bold text-white leading-tight w-full mb-12 bg-[#181818] p-12 rounded-2xl border border-white/5 shadow-2xl text-center">
+                        ${prefix} <span id="quiz-blank-${id}" class="inline-block border-b-4 border-[var(--brand-accent)] min-w-[120px] text-[var(--brand-accent)] pb-1 transition-all duration-300 mx-2">&nbsp;</span> ${suffix}
+                    </div>
+                    
+                    <div class="grid grid-cols-1 gap-4 w-full" id="quiz-options-${id}">
+                        ${options.map((opt, i) => `
+                            <button onclick="handleCombatTrial('${id}', this, ${i === correctIdx}, '${esc(opt)}', '${esc(followup)}', '${esc(starter)}')" class="interactive-btn group">
+                                <span class="text-2xl font-bold">${opt}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                    
+                    <div id="followup-box-${id}" class="hidden w-full mt-10 p-10 bg-[#242424] rounded-xl border-l-4 border-[var(--brand-accent)] slide-down">
+                        <p class="text-3xl font-bold mb-4 text-white leading-tight">${followup}</p>
+                        <p class="text-xl text-white/60 italic font-medium">"${starter}"</p>
+                    </div>
+                </div>
+            `);
+        }
+
+        function bWhereDoYouStand(title, optionA, optionB, starter) {
+            return step(TYPES.STAND, "Where Do You Stand?", `
+                <div class="max-w-6xl mx-auto w-full flex flex-col items-center space-y-16 py-10 animate-in fade-in text-center">
+                    <div class="space-y-4">
+                        <p class="text-[10px] font-black text-white/50 uppercase tracking-widest">Decision Point</p>
+                        <h2 class="title-font text-8xl text-white tracking-wide uppercase">Where Do You Stand?</h2>
+                        <p class="text-2xl text-white/70 font-medium">${title}</p>
+                    </div>
+                    <div class="w-full flex flex-col md:flex-row gap-10 items-center justify-between">
+                        <div class="flex-1 p-16 bg-[#181818] rounded-2xl border border-white/5 w-full shadow-2xl">
+                            <p class="text-7xl mb-8">${optionA.icon}</p>
+                            <h3 class="text-3xl font-bold text-white uppercase">${optionA.text}</h3>
+                        </div>
+                        <div class="w-full md:w-64 flex flex-col items-center gap-6">
+                            <input type="range" min="0" max="100" value="50" class="stand-slider">
+                            <p class="text-xs font-black text-[#666] uppercase tracking-widest">Slide to your stance</p>
+                        </div>
+                        <div class="flex-1 p-16 bg-[#181818] rounded-2xl border border-white/5 w-full shadow-2xl">
+                            <p class="text-7xl mb-8">${optionB.icon}</p>
+                            <h3 class="text-3xl font-bold text-white uppercase">${optionB.text}</h3>
+                        </div>
+                    </div>
+                    <div class="w-full max-w-3xl p-10 bg-transparent border-t border-white/10 mt-8">
+                        <p class="text-3xl font-bold text-white italic leading-tight">"${starter}"</p>
+                    </div>
+                </div>
+            `);
+        }
+
+        function bSpeaking(title, prompt, bullets, starter) {
+            return step(TYPES.SPEAKING, title, `
+                <div class="max-w-5xl mx-auto w-full flex flex-col items-center justify-center min-h-[60vh] text-center animate-in fade-in py-10">
+                    <h2 class="title-font text-8xl md:text-9xl text-white tracking-wide leading-none mb-12">${prompt}</h2>
+                    ${bullets ? `<div class="flex flex-wrap justify-center gap-4 mb-16">${bullets.map(b => `<span class="px-8 py-3 bg-[#181818] border border-white/10 text-white rounded-lg font-medium text-xl">${b}</span>`).join('')}</div>` : ''}
+                    <div class="w-full max-w-3xl p-10 bg-[#181818] border-l-4 border-[var(--brand-accent)] text-left rounded-xl shadow-2xl">
+                        <p class="text-[10px] font-black uppercase tracking-widest text-white/40 mb-4">Director's Cue</p>
+                        <p class="text-4xl font-medium text-white leading-tight italic">"${starter}"</p>
+                    </div>
+                </div>
+            `);
+        }
+
+        function bWrap() {
+            return step(TYPES.WRAP, "Credits", `
+                <div class="text-center max-w-3xl mx-auto flex flex-col items-center justify-center min-h-[60vh] animate-in fade-in">
+                    <h1 class="title-font text-9xl text-white tracking-wide mb-6">Episode Complete</h1>
+                    <p class="text-2xl text-white/60 mb-16 font-medium">You survived the Trolley Problem and mastered Modals and Past Simple.</p>
+                    <button onclick="goHome()" class="px-12 py-5 bg-white text-black font-black uppercase tracking-widest text-sm hover:scale-105 transition-all rounded shadow-2xl">Back to Browse</button>
+                </div>
+            `);
+        }
+
+        // --- EPISODE DATA ---
+        const lessonData = [
+            bGuide("Teacher Guide", ["Level A1+: Focus on Should, Could and Past Simple.", "Context: Ethics, choices, and consequences.", "Goal: 80% Student Talk Time."], "Don't teach grammar upfront. Let the student deduce the rules from the quotes."),
+            
+            step(TYPES.COVER, "The Good Place", `
+                <div class="w-full max-w-5xl mx-auto rounded-[24px] bg-[#0a0a0a] shadow-[0_20px_60px_rgba(0,0,0,0.8)] mb-8 flex flex-col justify-center items-center text-center py-24 px-10 relative overflow-hidden border border-white/5 animate-in fade-in">
+                    <!-- Subtle red glow -->
+                    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[80%] h-32 bg-[var(--brand-accent)] blur-[100px] opacity-30 pointer-events-none"></div>
+                    
+                    <p class="text-[var(--brand-accent)] font-black tracking-[0.3em] uppercase text-xs mb-6 z-10">Interactive Scene Experience</p>
+                    <h1 class="title-font text-8xl md:text-[130px] text-white leading-none z-10 tracking-wider">THE GOOD PLACE</h1>
+                    <p class="text-white/80 font-bold tracking-[0.4em] uppercase text-sm mt-6 z-10">S2:E5 • The Trolley Problem</p>
+                </div>
+            `),
+            
+            bWarmup("Icebreaker 1", "When did you make a very difficult choice?", "I made a difficult choice when I...", "Focus on Past Simple."),
+            bWarmup("Icebreaker 2", "Do you usually help people in emergency situations?", "Yes, I usually... / No, I...", "Discuss action vs bystander effect."),
+
+            bDragVocab("System Override", [
+                {id: "trolley", text: "Trolley", def: "A type of train that runs on tracks in a city street.", question: "Are there trolleys in your city?", starter: "Yes, there are trolleys... / No, we only have..."},
+                {id: "track", text: "Track", def: "The metal lines that a train or trolley drives on.", question: "Is it dangerous to walk on train tracks?", starter: "Yes, it is very dangerous because..."},
+                {id: "lever", text: "Lever", def: "A handle you pull to change a machine or a track.", question: "What happens if you pull a lever?", starter: "If I pull the lever, I change..."},
+                {id: "simulation", text: "Simulation", def: "A fake situation that looks and feels 100% real.", question: "Have you ever played a flight simulation?", starter: "Yes, I played... / No, I haven't..."},
+                {id: "fake", text: "Fake", def: "Not real; artificial.", question: "Can you tell when news is fake?", starter: "Sometimes I can tell it is fake because..."},
+                {id: "awful", text: "Awful", def: "Very bad or terrible.", question: "What is an awful movie you watched recently?", starter: "An awful movie I watched was..."}
+            ]),
+
+            bSynopsisInteractive("The Good Place", "You are about to watch a scene from The Good Place.",
+                "Welcome to the <span class='vocab-word syn-word' onclick=\"handleSynClick(this, 'Afterlife', 'Life after death (Heaven or Hell).')\">afterlife</span>. Eleanor died and went to 'The Good Place' by <span class='vocab-word syn-word' onclick=\"handleSynClick(this, 'Mistake', 'Something done wrong; an error.')\">mistake</span>. Chidi is a <span class='vocab-word syn-word' onclick=\"handleSynClick(this, 'Philosophy', 'The study of ideas about knowledge, truth, and right vs wrong.')\">philosophy</span> professor trying to teach her how to be a good person. Michael is the <span class='vocab-word syn-word' onclick=\"handleSynClick(this, 'Architect', 'A person who designs buildings or neighborhoods.')\">Architect</span> of the neighborhood.",
+                "Introduce the context and let the student reveal the definitions."
+            ),
+
+            bVideo("The Classroom", "vfIdNV22LQM", "What is the Trolley Problem?"),
+
+            bScript("Analysis 1", 
+                ["You are driving a trolley when the brakes fail.", "You [can steer] to another track.", "But on that track is one person."], 
+                1, 
+                {grammar: "Can (Ability/Possibility)", logic: "Can shows what is possible in the situation. You have the ability to change tracks.", followup: "Can you drive a real train?", starter: "No, I can't drive a train, but I can..."}
+            , "Help them notice CAN for options."),
+            
+            bScript("Analysis 2", 
+                ["There are 5 people on one track, and 1 person on the other track.", "You are driving the trolley.", "What [do you do]?"], 
+                2, 
+                {grammar: "Should (The hidden meaning)", logic: "When he asks 'What do you do?', he is asking for ethical advice. 'What SHOULD you do?'.", followup: "What should a good person do?", starter: "A good person should..."}
+            , "Introduce SHOULD for moral advice."),
+
+            bScript("Analysis 3", 
+                ["What if you knew one of the people?", "Does that change the equation?", "What if you are not the driver, [you're just a bystander]?"], 
+                2, 
+                {grammar: "Vocab: Bystander", logic: "A bystander is someone who watches but doesn't participate.", followup: "Should a bystander do something to help?", starter: "Yes, a bystander should..."}
+            , "Check understanding of the situation."),
+
+            step(TYPES.PRE, "Pre-Watch 2", `
+                <div class="max-w-5xl mx-auto flex flex-col items-center justify-center min-h-[60vh] space-y-12 animate-in fade-in text-center">
+                    <h2 class="title-font text-7xl md:text-9xl text-white leading-none tracking-wide">The Practice.</h2>
+                    <div class="w-full text-left p-10 bg-transparent border-l-4 border-[var(--brand-accent)] mt-8">
+                        <p class="text-3xl font-medium text-white italic">"Michael didn't like the classroom theory. So, he changed the class."</p>
+                    </div>
+                </div>
+            `),
+
+            bVideo("The Reality", "AgFDYLwa2Ik?start=145", "How did Chidi react to the real simulation?"),
+
+            bScript("Analysis 4", 
+                ["Oh god, Michael...", "What [did you do]?", "I made the trolley problem real."], 
+                1, 
+                {grammar: "Past Simple (Question)", logic: "Did + Subject + Verb. Used to ask about a finished action in the past.", followup: "What did you do yesterday morning?", starter: "Yesterday morning, I..."}
+            , "Review Past Simple questions."),
+
+            bScript("Analysis 5", 
+                ["What did you do?", "I [made] the trolley problem real.", "So we can see how it plays out."], 
+                1, 
+                {grammar: "Past Simple (Irregular)", logic: "Make -> Made. An action that is already finished.", followup: "What is the last thing you made to eat?", starter: "The last thing I made was..."}
+            , "Review Past Simple irregular verbs."),
+
+            bScript("Analysis 6", 
+                ["He thinks he just killed a bunch of people.", "It's just a [simulation].", "I would never make you kill real people."], 
+                1, 
+                {grammar: "Vocab Check", logic: "A simulation feels real, but it's fake.", followup: "Was Chidi's pain real or fake?", starter: "The people were fake, but his pain was..."}
+            , "Reinforce vocabulary in context."),
+
+            step(TYPES.GRAMMAR, "Modal Logic", `
+                <div class="max-w-6xl mx-auto flex flex-col items-center py-10 animate-in fade-in">
+                    <h2 class="title-font text-8xl text-white mb-16 text-center tracking-wide">Options vs Advice</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-10 w-full">
+                        <div class="bg-[#181818] rounded-2xl p-12 border border-white/5 shadow-2xl space-y-6">
+                            <p class="text-5xl font-black text-white mb-4 tracking-tighter">COULD / CAN</p>
+                            <p class="text-xl text-white/50 font-bold uppercase tracking-widest mb-8">Possibilities / Options</p>
+                            <p class="text-3xl font-medium text-white leading-tight">"He <span class="text-[var(--brand-accent)] font-bold">could</span> pull the lever."</p>
+                            <p class="text-xl text-[#888] italic">He has the option to do it.</p>
+                        </div>
+                        <div class="bg-[#181818] rounded-2xl p-12 border border-white/5 shadow-2xl space-y-6">
+                            <p class="text-5xl font-black text-white mb-4 tracking-tighter">SHOULD</p>
+                            <p class="text-xl text-white/50 font-bold uppercase tracking-widest mb-8">Advice / Ethics</p>
+                            <p class="text-3xl font-medium text-white leading-tight">"He <span class="text-[var(--brand-accent)] font-bold">should</span> save the five people."</p>
+                            <p class="text-xl text-[#888] italic">It is the right thing to do.</p>
+                        </div>
+                    </div>
+                </div>
+            `),
+
+            bLogicGrammar("Past Simple Check", "Remember: use 'DID' for questions, and the past verb form for affirmative answers.", [
+                {text: "What [did you do]?", context: "Question"},
+                {text: "I [pulled] the lever.", context: "Affirmative (Regular)"}
+            ], "What did Michael do?", "He made a simulation."),
+
+            bLogicGrammar("Irregular Verbs", "Some verbs change completely in the past.", [
+                {text: "Make -> [Made]", context: "Irregular"},
+                {text: "See -> [Saw]", context: "Irregular"}
+            ], "What did Chidi see?", "He saw a trolley."),
+
+            bQuizDrill("q1", "Deduction 1", "You", "stop the trolley, but you don't want to.", ["could", "should", "did"], 0, "What could you do to help?", "I could..."),
+            bQuizDrill("q2", "Deduction 2", "I think Chidi", "pull the lever. It's the right choice.", ["should", "could", "did"], 1, "What should I do if I am sick?", "You should..."),
+            bQuizDrill("q3", "Past Check 1", "What", "Michael do?", ["did", "made", "should"], 0, "What did you do last night?", "Last night, I..."),
+            bQuizDrill("q4", "Past Check 2", "Michael", "the simulation very real.", ["made", "make", "did"], 0, "Who made dinner yesterday?", "Yesterday, ... made dinner."),
+            bQuizDrill("q5", "Vocab Check 1", "This is not real, it's a", ".", ["simulation", "track", "lever"], 0, "Have you ever tried VR (Virtual Reality)?", "Yes, VR is a great..."),
+            bQuizDrill("q6", "Vocab Check 2", "The trolley runs on a", ".", ["track", "fake", "awful"], 0, "Are there train tracks in your city?", "Yes, there are..."),
+            bQuizDrill("q7", "Mixed Check", "He", "sad because he killed the fake people.", ["was", "were", "did"], 0, "Were you sad yesterday?", "No, I wasn't sad. I was..."),
+            bQuizDrill("q8", "Mixed Check 2", "Chidi didn't know what he", "do.", ["should", "could", "did"], 0, "Do you know what you should do tomorrow?", "Tomorrow, I should..."),
+
+            bWhereDoYouStand("The Trolley Problem", {icon: "🛤️", text: "Do Nothing (Kill 5)"}, {icon: "🕹️", text: "Pull Lever (Kill 1)"}, "In this situation, I would... because..."),
+            bWhereDoYouStand("Michael's Teaching", {icon: "👨‍🏫", text: "Good Teacher"}, {icon: "😈", text: "Cruel Demon"}, "I think Michael's method was... because..."),
+
+            bSpeaking("Live Arena 1", "Describe the Problem", ["Trolley", "Track", "Five people", "One person", "Pull the lever"], "The Trolley Problem is a situation where a trolley is... You have to decide if you should..."),
+            bSpeaking("Live Arena 2", "Advice for Chidi", ["Should relax", "Should pull the lever", "Should not worry", "Fake"], "Chidi is panicking. I think he should... because the people are..."),
+            
+            bWrap()
+        ];
+
+        // --- CORE LOGIC ---
+        function startMission() {
+            document.getElementById('dashboard').classList.add('hidden');
+            document.getElementById('top-nav').classList.remove('hidden');
+            document.getElementById('mission-arena').classList.remove('hidden');
+            document.getElementById('media-player').classList.replace('hidden', 'flex');
+            
+            buildLessonNavigator();
+            renderStep();
+        }
+
+        function goHome() {
+            document.getElementById('dashboard').classList.remove('hidden');
+            document.getElementById('top-nav').classList.add('hidden');
+            document.getElementById('mission-arena').classList.add('hidden');
+            document.getElementById('media-player').classList.replace('flex', 'hidden');
+            state.current = 0;
+            document.getElementById('whiteboard').classList.remove('active');
+            document.getElementById('lesson-navigator').classList.remove('active');
+        }
+
+        function renderStep() {
+            const step = lessonData[state.current];
+            const content = document.getElementById('mission-content');
+            if(content) content.innerHTML = `<div class="w-full max-w-7xl mx-auto">${step.html}</div>`;
+            
+            const hText = document.getElementById('hint-text');
+            if(hText) hText.innerText = step.hint || "Facilitate speaking.";
+            
+            updateHUD();
+            
+            const navBtns = document.getElementById('nav-steps-list').children;
+            Array.from(navBtns).forEach((btn, i) => {
+                if(i === state.current) {
+                    btn.classList.add('text-white', 'font-bold');
+                    btn.classList.remove('text-[#888]');
+                } else {
+                    btn.classList.remove('text-white', 'font-bold');
+                    btn.classList.add('text-[#888]');
+                }
+            });
+        }
+
+        function nextStep() { if (state.current < lessonData.length - 1) { state.current++; renderStep(); } else { goHome(); } }
+        function prevStep() { if (state.current > 0) { state.current--; renderStep(); } }
+
+        function toggleWhiteboard() { document.getElementById('whiteboard').classList.toggle('active'); document.getElementById('lesson-navigator').classList.remove('active'); }
+        function toggleLessonNavigator() { document.getElementById('lesson-navigator').classList.toggle('active'); document.getElementById('whiteboard').classList.remove('active'); }
+        function toggleTeacherHint() { document.getElementById('teacher-hint-tooltip').classList.toggle('hidden'); }
+
+        let isPlaying = true;
+        function togglePlayState() {
+            isPlaying = !isPlaying;
+            const btn = document.getElementById('play-pause-btn');
+            if(btn) btn.innerHTML = isPlaying ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play text-white"></i>';
+        }
+
+        function toggleFullscreen() {
+            const btnIcon = document.querySelector('[title="Toggle Fullscreen"] i');
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => { console.error(err); });
+                if (btnIcon) { btnIcon.classList.remove('fa-expand'); btnIcon.classList.add('fa-compress'); }
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+                if (btnIcon) { btnIcon.classList.remove('fa-compress'); btnIcon.classList.add('fa-expand'); }
+            }
+        }
+
+        // --- NEW DRAG AND DROP LOGIC (MINIMALIST) ---
+        let draggedWordId = null;
+
+        function setupDragAndDrop() {
+            const draggables = document.querySelectorAll('.draggable-word');
+            const dropZones = document.querySelectorAll('.drop-zone');
+
+            draggables.forEach(draggable => {
+                draggable.addEventListener('dragstart', (e) => {
+                    draggedWordId = draggable.getAttribute('data-word');
+                    e.dataTransfer.setData('text/plain', draggedWordId);
+                    setTimeout(() => draggable.classList.add('opacity-50'), 0);
+                });
+                draggable.addEventListener('dragend', () => {
+                    draggable.classList.remove('opacity-50');
+                });
+            });
+
+            dropZones.forEach(zone => {
+                zone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    zone.classList.add('hovered');
+                    const targetArea = zone.querySelector('.drop-target-area');
+                    if(targetArea) targetArea.classList.add('hovered');
+                });
+                zone.addEventListener('dragleave', () => {
+                    zone.classList.remove('hovered');
+                    const targetArea = zone.querySelector('.drop-target-area');
+                    if(targetArea) targetArea.classList.remove('hovered');
+                });
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    zone.classList.remove('hovered');
+                    const targetArea = zone.querySelector('.drop-target-area');
+                    if(targetArea) targetArea.classList.remove('hovered');
+
+                    const targetId = zone.getAttribute('data-target');
+                    
+                    if (draggedWordId === targetId) {
+                        const draggedElement = document.getElementById('word-' + draggedWordId);
+                        
+                        targetArea.innerHTML = '';
+                        targetArea.appendChild(draggedElement);
+                        
+                        draggedElement.className = 'text-[var(--brand-accent)] font-black text-2xl uppercase tracking-widest';
+                        draggedElement.setAttribute('draggable', 'false');
+                        
+                        zone.classList.remove('cursor-pointer');
+                        
+                        const followup = document.getElementById('followup-' + targetId);
+                        if (followup) {
+                            followup.classList.remove('hidden');
+                            followup.classList.add('animate-in', 'slide-down');
+                        }
+                    } else {
+                        // Wrong Drop feedback
+                        zone.classList.add('border-[var(--hp-red)]', 'bg-[var(--hp-red)]/10');
+                        setTimeout(() => {
+                            zone.classList.remove('border-[var(--hp-red)]', 'bg-[var(--hp-red)]/10');
+                        }, 400);
+                    }
+                });
+            });
+        }
+
+        // --- SCRIPT LOGIC ---
+        function handleSynClick(el, word, def) {
+            document.querySelectorAll('.syn-word').forEach(w => w.classList.remove('active'));
+            el.classList.add('active');
+            
+            document.getElementById('synopsis-default').classList.add('hidden');
+            const reveal = document.getElementById('synopsis-reveal');
+            reveal.classList.remove('hidden');
+            
+            document.getElementById('syn-word').innerText = word;
+            document.getElementById('syn-def').innerText = '"' + def + '"';
+        }
+
+        function revealAnalysis(el, grammar, logic, followup, starter) {
+            document.querySelectorAll('.script-item').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+            
+            const g = document.getElementById('a-grammar'); if(g) g.innerText = grammar;
+            const l = document.getElementById('a-logic'); if(l) l.innerText = logic;
+            const q = document.getElementById('a-question'); if(q) q.innerText = followup;
+            const s = document.getElementById('a-starter'); if(s) s.innerText = `Starter: "${starter}"`;
+            
+            const reveal = document.getElementById('reveal-content');
+            if(reveal) {
+                reveal.classList.remove('hidden');
+                setTimeout(() => {
+                    reveal.classList.remove('opacity-0', 'translate-x-8');
+                }, 10);
+            }
+        }
+
+        function hideAnalysis() {
+            document.querySelectorAll('.script-item').forEach(b => b.classList.remove('active'));
+            const reveal = document.getElementById('reveal-content');
+            if(reveal) {
+                reveal.classList.add('opacity-0', 'translate-x-8');
+                setTimeout(() => reveal.classList.add('hidden'), 300);
+            }
+        }
+
+        function handleCombatTrial(id, row, isCorrect, text, followup, starter) {
+            if(row.parentElement.classList.contains('locked')) return;
+            const parent = row.parentElement;
+            parent.classList.add('locked');
+            Array.from(parent.children).forEach(c => {
+                c.classList.add('opacity-40', 'cursor-default');
+                c.classList.remove('hover:border-white/30');
+            });
+            row.classList.remove('opacity-40');
+            if(isCorrect) {
+                const blank = document.getElementById(`quiz-blank-${id}`);
+                if(blank) { blank.innerText = text; blank.classList.remove('border-b-4'); }
+                row.classList.add('correct');
+                const fBox = document.getElementById(`followup-box-${id}`);
+                if(fBox) fBox.classList.remove('hidden');
+            } else {
+                row.classList.add('wrong');
+            }
+        }
+
+        function buildLessonNavigator() {
+            const list = document.getElementById('nav-steps-list');
+            if (!list) return;
+            list.innerHTML = '';
+            lessonData.forEach((step, i) => {
+                const btn = document.createElement('button');
+                btn.className = `w-full text-left p-3 rounded flex items-center gap-3 transition-all ${i === state.current ? 'text-white font-bold' : 'text-[#888] hover:bg-white/5 hover:text-white'}`;
+                btn.innerHTML = `<span class="text-xs w-4">${i+1}</span><div class="flex flex-col truncate"><span class="text-sm truncate">${step.title}</span></div>`;
+                btn.onclick = () => { 
+                    state.current = i; 
+                    renderStep(); 
+                    toggleLessonNavigator(); 
+                };
+                list.appendChild(btn);
+            });
+        }
+
+        window.onload = () => {
+            buildLessonNavigator();
+        };
+    </script>
+</body>
+</html>
